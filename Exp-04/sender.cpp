@@ -43,15 +43,17 @@ int main() {
     SOCKET clientSocket;
     sockaddr_in serverAddress{};
 
-    string data;
-    string generator = "100000111";
+    string data, generator;
 
     cout << "========== CRC SENDER ==========" << endl;
 
-    cout << "Enter binary data: ";
+    cout << "Enter binary dataword: ";
     cin >> data;
 
-    // Validate binary data
+    cout << "Enter generator polynomial: ";
+    cin >> generator;
+
+    // Validate dataword
     if (data.empty()) {
         cout << "Data cannot be empty!" << endl;
         return 1;
@@ -64,6 +66,21 @@ int main() {
         }
     }
 
+    // Validate generator
+    if (generator.length() < 2 ||
+        generator[0] != '1' ||
+        generator[generator.length() - 1] != '1') {
+        cout << "Invalid generator polynomial!" << endl;
+        return 1;
+    }
+
+    for (char bit : generator) {
+        if (bit != '0' && bit != '1') {
+            cout << "Invalid generator polynomial!" << endl;
+            return 1;
+        }
+    }
+
     // Generate CRC
     string codeword = generateCRC(data, generator);
 
@@ -71,7 +88,7 @@ int main() {
     cout << "Generator Polynomial: " << generator << endl;
     cout << "Generated CRC Codeword: " << codeword << endl;
 
-    // Optional error simulation
+    // Error simulation
     int choice;
 
     cout << "\n1. Send without error";

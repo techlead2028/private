@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 3. Configure the first switch (Switch0)
 
 Click Switch0 > CLI. Press Enter if needed. Type these commands one line at a time.
@@ -59,4 +60,67 @@ exit
 end
 show ip interface brief
 show ip route
+=======
+3. Configure the first switch (Switch0)
+
+Click Switch0 > CLI. Press Enter if needed. Type these commands one line at a time.
+
+enable
+configure terminal
+hostname S1
+interface range fastEthernet 0/1 - 3
+switchport mode access
+switchport access vlan 1
+no shutdown
+exit
+interface gigabitEthernet 0/1
+switchport mode access
+switchport access vlan 1
+no shutdown
+exit
+end
+show vlan brief
+copy running-config startup-config
+
+Press Enter if asked for the destination filename. VLAN 1 should be active and include Fa0/1–3 and Gi0/1.
+
+4. Configure the second switch (Switch1)
+
+enable
+configure terminal
+hostname S2
+interface range fastEthernet 0/1 - 2
+switchport mode access
+switchport access vlan 1
+no shutdown
+exit
+interface gigabitEthernet 0/1
+switchport mode access
+switchport access vlan 1
+no shutdown
+exit
+end
+show vlan brief
+copy running-config startup-config
+
+Press Enter at the destination filename prompt. VLAN 1 should be active. A Layer 2 switch does not need an IP address to forward frames.
+
+5. Configure Router1
+
+Click Router1 > CLI. If the initial configuration dialog appears, type no and press Enter. Then execute:
+
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ip address 192.168.1.254 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 192.168.2.254 255.255.255.0
+no shutdown
+exit
+end
+show ip interface brief
+show ip route
+>>>>>>> aa9b108 (updated exp-4)
 copy running-config startup-config

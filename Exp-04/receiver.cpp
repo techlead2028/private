@@ -32,7 +32,27 @@ int main() {
     SOCKET serverSocket, clientSocket;
     sockaddr_in serverAddress{};
 
-    string generator = "100000111";
+    string generator;
+
+    cout << "========== CRC RECEIVER ==========" << endl;
+
+    cout << "Enter generator polynomial: ";
+    cin >> generator;
+
+    // Validate generator
+    if (generator.length() < 2 ||
+        generator[0] != '1' ||
+        generator[generator.length() - 1] != '1') {
+        cout << "Invalid generator polynomial!" << endl;
+        return 1;
+    }
+
+    for (char bit : generator) {
+        if (bit != '0' && bit != '1') {
+            cout << "Invalid generator polynomial!" << endl;
+            return 1;
+        }
+    }
 
     // Initialize Winsock
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
@@ -58,7 +78,9 @@ int main() {
     if (bind(serverSocket, (sockaddr*)&serverAddress,
              sizeof(serverAddress)) == SOCKET_ERROR) {
 
-        cout << "Binding failed! Error: " << WSAGetLastError() << endl;
+        cout << "Binding failed! Error: "
+             << WSAGetLastError() << endl;
+
         closesocket(serverSocket);
         WSACleanup();
         return 1;
@@ -72,7 +94,7 @@ int main() {
         return 1;
     }
 
-    cout << "Receiver is waiting for sender..." << endl;
+    cout << "\nReceiver is waiting for sender..." << endl;
 
     // Accept sender connection
     clientSocket = accept(serverSocket, NULL, NULL);
@@ -108,8 +130,8 @@ int main() {
         cout << "\nReceived CRC Codeword: "
              << receivedData << endl;
 
-        // Validate binary input and minimum length
-        bool valid = receivedData.length() >= generator.length() - 1;
+        // Validate received data
+        bool valid = receivedData.length() >= generator.length();
 
         for (char bit : receivedData) {
             if (bit != '0' && bit != '1') {
@@ -123,16 +145,93 @@ int main() {
         }
         else {
 
-            string remainder = crcDivision(receivedData, generator);
+            string remainder =
+                crcDivision(receivedData, generator);
 
             cout << "CRC Remainder: " << remainder << endl;
 
-            if (remainder == string(generator.length() - 1, '0')) {
-                cout << "\nNo error detected. Data accepted." << endl;
+            string zeroRemainder =
+                string(generator.length() - 1, '0');
+
+            if (remainder == zeroRemainder) {
+
+                cout << "\nNo error detected!" << endl;
+                cout << "Original Data: "
+                     << receivedData.substr(
+                         0, receivedData.length() - generator.length() + 1)
+                     << endl;
+                cout << "Data accepted." << endl;
             }
             else {
+
                 cout << "\nTransmission error detected!" << endl;
-                cout << "Data rejected. Retransmission required." << endl;
+                cout << "Attempting single-bit error correction..." << endl;
+
+                int errorPosition = -1;
+                int correctionCount = 0;
+
+                // Try flipping each bit one by one
+                for (int i = 0; i < (int)receivedData.length(); i++) {
+
+                    string temp = receivedData;
+
+                    // Flip current bit
+                    if (temp[i] == '0') {
+                        temp[i] = '1';
+                    }
+                    else {
+                        temp[i] = '0';
+                    }
+
+                    string testRemainder =
+                        crcDivision(temp, generator);
+
+                    // Check whether corrected codeword has zero remainder
+                    if (testRemainder == zeroRemainder) {
+
+                        errorPosition = i;
+                        correctionCount++;
+                    }
+                }
+
+                if (correctionCount == 1) {
+
+                    // Correct the identified bit
+                    receivedData[errorPosition] =
+                        (receivedData[errorPosition] == '0') ? '1' : '0';
+
+                    cout << "\nSingle-bit error corrected successfully!" << endl;
+
+                    cout << "Error Position: "
+                         << errorPosition + 1 << endl;
+
+                    cout << "Corrected Codeword: "
+                         << receivedData << endl;
+
+                    string finalRemainder =
+                        crcDivision(receivedData, generator);
+
+                    cout << "Final CRC Remainder: "
+                         << finalRemainder << endl;
+
+                    cout << "Recovered Original Data: "
+                         << receivedData.substr(
+                             0, receivedData.length() - generator.length() + 1)
+                         << endl;
+
+                    cout << "Data accepted after correction." << endl;
+                }
+                else if (correctionCount > 1) {
+
+                    cout << "\nError detected, but correction is ambiguous." << endl;
+                    cout << "Multiple single-bit corrections are possible." << endl;
+                    cout << "Data rejected." << endl;
+                }
+                else {
+
+                    cout << "\nError detected, but correction is not possible." << endl;
+                    cout << "Data rejected." << endl;
+                }
             }
         }
     }
